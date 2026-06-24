@@ -1,47 +1,535 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rock, Paper, Scissors</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rock Paper Scissors — Multiplayer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* === VARIABLES === */
+    :root {
+      --bg:        #0f0e17;
+      --surface:   #1a1828;
+      --surface2:  #242236;
+      --border:    rgba(255,255,255,0.08);
+      --border-hi: rgba(255,255,255,0.18);
+      --text:      #fffffe;
+      --muted:     rgba(255,255,255,0.45);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    /* === RESET === */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* === SCREENS === */
+    .screen { display: none; width: 100%; max-width: 820px; }
+    .screen.active { display: block; animation: fadeUp 0.3s ease both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* === HEADER === */
+    .game-header { text-align: center; margin-bottom: 2.5rem; }
+    .game-header .logo {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #c77dff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .game-header .subtitle {
+      font-size: 14px; color: var(--muted); margin-top: 4px;
+      letter-spacing: 2px; text-transform: uppercase; font-weight: 700;
+    }
+
+    /* === CARDS === */
+    .card    { background: var(--surface);  border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; }
+    .card-sm { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem 1.25rem; }
+
+    /* === BUTTONS === */
+    button { font-family: 'Nunito', sans-serif; cursor: pointer; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+      color: #0f0e17; border: none; border-radius: var(--radius-md);
+      padding: 12px 32px; font-size: 15px; font-weight: 800;
+      letter-spacing: 0.5px; transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn-primary:hover  { transform: translateY(-2px); opacity: 0.92; }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.3; cursor: default; transform: none; }
+
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border-hi);
+      border-radius: var(--radius-md); padding: 10px 24px;
+      font-size: 14px; font-weight: 700; color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-ghost:hover { background: var(--surface2); border-color: rgba(255,255,255,0.3); }
+
+    /* === INPUTS === */
+    input[type="text"] {
+      width: 100%; padding: 10px 14px;
+      background: var(--surface2); border: 1px solid var(--border-hi);
+      border-radius: var(--radius-sm); font-family: 'Nunito', sans-serif;
+      font-size: 14px; font-weight: 700; color: var(--text);
+      outline: none; transition: border-color 0.15s;
+    }
+    input[type="text"]::placeholder { color: var(--muted); font-weight: 600; }
+    input[type="text"]:focus { border-color: rgba(255,255,255,0.4); }
+
+    /* === LOBBY === */
+    .lobby-section-title {
+      font-size: 13px; font-weight: 800; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 1rem;
+    }
+    .player-input-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .player-dot {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.15);
+    }
+    .btn-remove {
+      background: transparent; border: 1px solid var(--border-hi);
+      border-radius: 8px; padding: 6px 10px; color: var(--muted);
+      font-size: 13px; flex-shrink: 0; transition: color 0.15s, border-color 0.15s;
+    }
+    .btn-remove:hover { color: #ff6b6b; border-color: #ff6b6b; }
+
+    /* === GAME SCREEN === */
+    .game-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem; flex-wrap: wrap; gap: 8px;
+    }
+    .round-badge {
+      font-family: 'Fredoka One', cursive; font-size: 18px;
+      background: var(--surface2); border: 1px solid var(--border-hi);
+      border-radius: 99px; padding: 4px 18px;
+    }
+    .waiting-tag { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+    .progress-bar { display: flex; justify-content: center; gap: 6px; margin-bottom: 1.5rem; }
+    .progress-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--surface2); border: 1.5px solid var(--border-hi);
+      transition: background 0.2s;
+    }
+    .progress-dot.won { background: #6bcb77; border-color: #6bcb77; }
+
+    #player-panels {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px; margin-bottom: 1.5rem;
+    }
+    .player-panel {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1rem 0.75rem;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 8px; transition: border-color 0.2s;
+    }
+    .player-panel.locked { border-color: rgba(107,203,119,0.5); }
+
+    .panel-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800; border: 2px solid rgba(255,255,255,0.15);
+    }
+    .panel-name  { font-size: 13px; font-weight: 800; text-align: center; word-break: break-word; color: var(--text); }
+    .panel-score { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .move-buttons { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+
+    .move-btn {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: 1.5px solid var(--border-hi); background: var(--surface2);
+      font-size: 22px; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s; cursor: pointer;
+    }
+    .move-btn:hover  { transform: scale(1.12); background: var(--surface); }
+    .move-btn:active { transform: scale(0.95); }
+    .move-btn.selected { border-width: 2px; transform: scale(1.08); }
+    .move-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+    .panel-status { font-size: 11px; font-weight: 800; min-height: 16px; color: #6bcb77; }
+
+    /* === RESULTS === */
+    .results-header { text-align: center; margin-bottom: 1.5rem; }
+    .results-header h2 { font-family: 'Fredoka One', cursive; font-size: 26px; }
+
+    #results-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px; margin-bottom: 1.5rem;
+    }
+    .result-card {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1rem 0.75rem; text-align: center;
+    }
+    .result-card.winner { border-width: 2px; }
+    .result-move-emoji { font-size: 36px; margin: 8px 0 4px; display: block; }
+    .result-move-label { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: capitalize; margin-bottom: 8px; }
+
+    .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 99px; letter-spacing: 0.5px; text-transform: uppercase; }
+    .badge-win  { background: rgba(107,203,119,0.2); color: #6bcb77; }
+    .badge-lose { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+    .badge-tie  { background: rgba(255,217,61,0.2);  color: #ffd93d; }
+
+    #round-verdict { text-align: center; margin-bottom: 1.5rem; }
+    #scoreboard    { margin-bottom: 1.5rem; }
+
+    .score-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .score-rank { font-size: 13px; color: var(--muted); font-weight: 800; width: 20px; }
+    .score-name { font-size: 14px; font-weight: 800; flex: 1; }
+    .score-pts  { font-size: 18px; font-weight: 800; }
+    .score-pips { display: flex; gap: 4px; }
+    .score-pip  { width: 8px; height: 8px; border-radius: 50%; background: var(--surface2); border: 1.5px solid var(--border-hi); }
+    .score-pip.filled { border-color: transparent; }
+
+    /* === WINNER SCREEN === */
+    #screen-winner { text-align: center; }
+    .winner-trophy {
+      font-size: 72px; display: block; margin: 0 auto 1rem;
+      animation: bounce 0.6s ease infinite alternate;
+    }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-12px); }
+    }
+    .winner-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 7vw, 3.5rem); margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #ffd93d, #ff6b6b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .winner-name { font-family: 'Fredoka One', cursive; font-size: clamp(1.5rem, 5vw, 2.5rem); margin-bottom: 0.25rem; }
+    .winner-sub  { font-size: 14px; color: var(--muted); font-weight: 700; margin-bottom: 2rem; }
+    .final-scores { max-width: 360px; margin: 0 auto 2rem; }
+
+    #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
+
+    /* === UTILITY === */
+    .err-text   { font-size: 13px; color: #ff6b6b; font-weight: 700; min-height: 18px; margin-top: 8px; }
+    .flex-row   { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mt-1       { margin-top: 0.75rem; }
+    .mt-2       { margin-top: 1.25rem; }
+    .section-label { font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+  </style>
 </head>
-<body class="bg-slate-100 flex items-center justify-center min-h-screen">
+<body>
 
-    <main class="bg-white p-6 sm:p-10 rounded-2xl shadow-2xl max-w-2xl w-full text-center border border-slate-100">
+  <canvas id="confetti-canvas"></canvas>
 
-        <h1 class="text-3xl sm:text-4xl font-bold text-slate-800 mb-8 tracking-tight">Rock, Paper, Scissors</h1>
+  <!-- HEADER -->
+  <header class="game-header">
+    <h1 class="logo">✊ ✋ ✂️ RPS</h1>
+    <p class="subtitle">Multiplayer · Best of 5</p>
+  </header>
 
-        <div class="choices flex justify-center gap-4 sm:gap-8 mb-8">
-            <button onclick="playGame('rock', updateGameUI)" class="choice-btn bg-slate-100 text-5xl sm:text-7xl rounded-full w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center shadow-sm border-2 border-transparent">👊</button>
-            <button onclick="playGame('paper', updateGameUI)" class="choice-btn bg-slate-100 text-5xl sm:text-7xl rounded-full w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center shadow-sm border-2 border-transparent">✋</button>
-            <button onclick="playGame('scissors', updateGameUI)" class="choice-btn bg-slate-100 text-5xl sm:text-7xl rounded-full w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center shadow-sm border-2 border-transparent">✂️</button>
-        </div>
+  <!-- LOBBY -->
+  <div id="screen-lobby" class="screen active">
+    <div class="card">
+      <p class="lobby-section-title">Enter player names (2–6 players)</p>
+      <div id="player-inputs"></div>
+      <div class="flex-row mt-1">
+        <button class="btn-ghost" id="add-btn" onclick="addPlayer()">＋ Add player</button>
+        <button class="btn-primary" onclick="startGame()">Start game →</button>
+      </div>
+      <p class="err-text" id="lobby-err"></p>
+    </div>
+  </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xl font-semibold text-slate-600 mb-8">
-            <div id="playerDisplay" class="bg-slate-50 p-4 rounded-lg border border-slate-200 shadow-inner">PLAYER:</div>
-            <div id="computerDisplay" class="bg-slate-50 p-4 rounded-lg border border-slate-200 shadow-inner">COMPUTER:</div>
-        </div>
+  <!-- GAME -->
+  <div id="screen-game" class="screen">
+    <div class="game-topbar">
+      <span class="round-badge" id="round-num">Round 1 of 5</span>
+      <span class="waiting-tag" id="waiting-msg"></span>
+    </div>
+    <div class="progress-bar" id="progress-dots"></div>
+    <div id="player-panels"></div>
+    <div style="text-align:center;">
+      <button class="btn-primary" id="reveal-btn" onclick="revealResults()" disabled>
+        Reveal all moves 👀
+      </button>
+    </div>
+  </div>
 
-        <div id="resultDisplay" class="text-4xl sm:text-5xl font-bold min-h-[60px] flex items-center justify-center mb-8 transition-colors duration-300">
-            Make your move!
-        </div>
+  <!-- RESULTS -->
+  <div id="screen-results" class="screen">
+    <div class="results-header">
+      <h2>Round <span id="res-round-num">1</span> results</h2>
+    </div>
+    <div id="results-grid"></div>
+    <div class="card-sm" id="round-verdict"></div>
+    <div class="mt-2" id="scoreboard"></div>
+    <div class="flex-row mt-2">
+      <button class="btn-primary" id="next-round-btn" onclick="nextRound()">Next round →</button>
+      <button class="btn-primary" id="finish-game-btn" onclick="finishGame()" style="display:none;">See winner 🏆</button>
+      <button class="btn-ghost" onclick="showLobby()">New game</button>
+    </div>
+  </div>
 
-        <div class="score-section border-t-2 border-slate-100 pt-6 flex justify-around text-lg">
-            <div class="scoreDisplay font-semibold text-slate-700 bg-slate-50 py-3 px-6 rounded-xl shadow-sm border border-slate-100 w-2/5">
-                Player
-                <span id="playerScoreDisplay" class="font-bold text-3xl text-green-600 block mt-1">0</span>
+  <!-- WINNER -->
+  <div id="screen-winner" class="screen">
+    <div style="text-align:center; padding:1rem 0 2rem;">
+      <span class="winner-trophy">🏆</span>
+      <h2 class="winner-title" id="winner-title">Winner!</h2>
+      <p class="winner-name" id="winner-name"></p>
+      <p class="winner-sub"  id="winner-sub"></p>
+    </div>
+    <div class="card final-scores" id="final-scoreboard"></div>
+    <div class="flex-row mt-2" style="justify-content:center;">
+      <button class="btn-primary" onclick="showLobby()">Play again 🔄</button>
+    </div>
+  </div>
+
+  <script>
+    // === CONSTANTS ===
+    const EMOJIS = { rock:'👊', paper:'✋', scissors:'✂️' };
+    const WINS   = { rock:'scissors', paper:'rock', scissors:'paper' };
+    const MAX_ROUNDS = 5;
+    const PLAYER_COLORS = [
+      { hex:'#ff6b6b', bg:'rgba(255,107,107,0.15)' },
+      { hex:'#ffd93d', bg:'rgba(255,217,61,0.15)'  },
+      { hex:'#6bcb77', bg:'rgba(107,203,119,0.15)' },
+      { hex:'#4d96ff', bg:'rgba(77,150,255,0.15)'  },
+      { hex:'#c77dff', bg:'rgba(199,125,255,0.15)' },
+      { hex:'#ff9a3c', bg:'rgba(255,154,60,0.15)'  },
+    ];
+
+    // === STATE ===
+    let players = [], choices = {}, scores = {}, round = 1, totalRounds = 0;
+
+    // === AUDIO ===
+    let audioCtx = null;
+    function getAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+    function playTone(freq, type, dur, vol=0.3) {
+      try {
+        const ac = getAudio(), osc = ac.createOscillator(), gain = ac.createGain();
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.type = type; osc.frequency.setValueAtTime(freq, ac.currentTime);
+        gain.gain.setValueAtTime(vol, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+        osc.start(ac.currentTime); osc.stop(ac.currentTime + dur);
+      } catch(e) {}
+    }
+    function sfxClick()  { playTone(520,'sine',0.08,0.25); }
+    function sfxLock()   { playTone(680,'triangle',0.12,0.3); }
+    function sfxReveal() { [440,550,660].forEach((f,i) => setTimeout(()=>playTone(f,'sine',0.15,0.2),i*100)); }
+    function sfxWin()    { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.3,0.35),i*100)); }
+    function sfxTie()    { playTone(400,'triangle',0.25,0.3); }
+    function sfxChampion() { [523,659,784,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.35,0.4),i*120)); }
+
+    // === CONFETTI ===
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const c = canvas.getContext('2d');
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const cols = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9a3c'];
+      const pieces = Array.from({length:130}, ()=>({
+        x: Math.random()*canvas.width, y:-20,
+        r: Math.random()*7+4, d: Math.random()*3+1.5,
+        color: cols[Math.floor(Math.random()*6)],
+        tilt: 0, tiltSpeed: Math.random()*0.05+0.02, angle: 0
+      }));
+      let frame;
+      function draw() {
+        c.clearRect(0,0,canvas.width,canvas.height);
+        pieces.forEach(p => {
+          p.angle += p.tiltSpeed; p.tilt = Math.sin(p.angle)*12; p.y += p.d;
+          c.beginPath(); c.lineWidth = p.r/2; c.strokeStyle = p.color;
+          c.moveTo(p.x+p.tilt, p.y); c.lineTo(p.x+p.tilt+p.r, p.y+p.r*2); c.stroke();
+        });
+        if (pieces.some(p=>p.y < canvas.height+20)) frame = requestAnimationFrame(draw);
+        else c.clearRect(0,0,canvas.width,canvas.height);
+      }
+      if (frame) cancelAnimationFrame(frame);
+      draw();
+      setTimeout(()=>{ cancelAnimationFrame(frame); c.clearRect(0,0,canvas.width,canvas.height); }, 4000);
+    }
+
+    // === SCREENS ===
+    function show(id) {
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      const el = document.getElementById(id);
+      el.classList.add('active');
+      el.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+    function showLobby() {
+      players=[]; choices={}; scores={}; round=1; totalRounds=0;
+      renderInputs(); show('screen-lobby');
+    }
+
+    // === LOBBY ===
+    function renderInputs() {
+      if (!players.length) players = ['',''];
+      document.getElementById('add-btn').style.display = players.length >= 6 ? 'none' : '';
+      document.getElementById('player-inputs').innerHTML = players.map((p,i) => {
+        const c = PLAYER_COLORS[i];
+        return `
+          <div class="player-input-row">
+            <div class="player-dot" style="background:${c.bg};color:${c.hex};border-color:${c.hex}40;">P${i+1}</div>
+            <input type="text" placeholder="Player ${i+1} name" value="${p}" oninput="players[${i}]=this.value"/>
+            ${players.length>2 ? `<button class="btn-remove" onclick="removePlayer(${i})">✕</button>` : ''}
+          </div>`;
+      }).join('');
+    }
+    function addPlayer()      { if(players.length>=6)return; sfxClick(); players.push(''); renderInputs(); }
+    function removePlayer(i)  { sfxClick(); players.splice(i,1); renderInputs(); }
+    function startGame() {
+      players = players.map((p,i)=>p.trim()||`Player ${i+1}`);
+      if (players.length < 2) { document.getElementById('lobby-err').textContent='Add at least 2 players to start.'; return; }
+      sfxClick();
+      players.forEach(p=>scores[p]=0);
+      round=1; choices={};
+      renderGameScreen(); show('screen-game');
+    }
+
+    // === GAME SCREEN ===
+    function renderGameScreen() {
+      choices={};
+      document.getElementById('round-num').textContent = `Round ${round} of ${MAX_ROUNDS}`;
+      document.getElementById('reveal-btn').disabled = true;
+      document.getElementById('waiting-msg').textContent = `Waiting for all ${players.length} players…`;
+      document.getElementById('progress-dots').innerHTML = Array.from({length:MAX_ROUNDS},(_,i)=>
+        `<div class="progress-dot ${i<round-1?'won':''}"></div>`).join('');
+      document.getElementById('player-panels').innerHTML = players.map((p,i) => {
+        const c = PLAYER_COLORS[i];
+        return `
+          <div class="player-panel" id="panel-${i}">
+            <div class="panel-avatar" style="background:${c.bg};color:${c.hex};border-color:${c.hex}40;">${p.slice(0,2).toUpperCase()}</div>
+            <p class="panel-name">${p}</p>
+            <p class="panel-score" id="pscore-${i}">${scores[p]} pt${scores[p]!==1?'s':''}</p>
+            <div class="move-buttons">
+              ${['rock','paper','scissors'].map(m=>`
+                <button class="move-btn" id="btn-${i}-${m}" onclick="pickMove(${i},'${m}')" aria-label="${m}">${EMOJIS[m]}</button>
+              `).join('')}
             </div>
-            <div class="scoreDisplay font-semibold text-slate-700 bg-slate-50 py-3 px-6 rounded-xl shadow-sm border border-slate-100 w-2/5">
-                Computer
-                <span id="computerScoreDisplay" class="font-bold text-3xl text-red-600 block mt-1">0</span>
-            </div>
-        </div>
-    </main>
-    <script src="script.js"></script>
+            <div class="panel-status" id="status-${i}"></div>
+          </div>`;
+      }).join('');
+    }
+
+    function pickMove(idx, move) {
+      sfxLock();
+      const p = players[idx], c = PLAYER_COLORS[idx];
+      choices[p] = move;
+      ['rock','paper','scissors'].forEach(m => {
+        const btn = document.getElementById(`btn-${idx}-${m}`);
+        if (m===move) { btn.classList.add('selected'); btn.style.borderColor=c.hex; btn.style.boxShadow=`0 0 10px ${c.hex}55`; }
+        else          { btn.classList.remove('selected'); btn.style.borderColor=''; btn.style.boxShadow=''; }
+      });
+      document.getElementById(`status-${idx}`).textContent = '✓ locked in';
+      document.getElementById(`panel-${idx}`).classList.add('locked');
+      const waiting = players.filter(q=>!choices[q]);
+      document.getElementById('waiting-msg').textContent = waiting.length===0 ? '🎉 Everyone is ready!' : `Waiting for: ${waiting.join(', ')}`;
+      if (Object.keys(choices).length===players.length) document.getElementById('reveal-btn').disabled=false;
+    }
+
+    // === RESULTS ===
+    function resolveWinners() {
+      const used = [...new Set(players.map(p=>choices[p]))];
+      if (used.length===1) return {winners:[],type:'all-tie'};
+      if (used.length===3) return {winners:[],type:'three-way'};
+      const winners = players.filter(p => {
+        const my=choices[p];
+        return players.filter(o=>o!==p).every(o=>choices[o]===my||WINS[my]===choices[o]);
+      });
+      return {winners, type:'normal'};
+    }
+
+    function revealResults() {
+      sfxReveal();
+      const {winners, type} = resolveWinners();
+      winners.forEach(p=>scores[p]++);
+      totalRounds++;
+      document.getElementById('res-round-num').textContent = `Round ${round}`;
+
+      document.getElementById('results-grid').innerHTML = players.map((p,i) => {
+        const c=PLAYER_COLORS[i], move=choices[p], isW=winners.includes(p), isTie=type!=='normal';
+        return `
+          <div class="result-card ${isW?'winner':''}" style="${isW?`border-color:${c.hex};`:''}">
+            <div class="panel-avatar" style="background:${c.bg};color:${c.hex};border-color:${c.hex}40;width:40px;height:40px;font-size:13px;margin:0 auto;">${p.slice(0,2).toUpperCase()}</div>
+            <p style="font-size:13px;font-weight:800;margin-top:6px;word-break:break-word;">${p}</p>
+            <span class="result-move-emoji">${EMOJIS[move]}</span>
+            <p class="result-move-label">${move}</p>
+            ${isW?'<span class="badge badge-win">Won +1</span>':isTie?'<span class="badge badge-tie">Tie</span>':'<span class="badge badge-lose">Lost</span>'}
+          </div>`;
+      }).join('');
+
+      let vh='';
+      if      (type==='all-tie')   { sfxTie(); vh=`<p style="font-size:28px;margin-bottom:6px;">🤝</p><p style="font-size:15px;font-weight:800;">Everyone chose the same — no point this round</p>`; }
+      else if (type==='three-way') { sfxTie(); vh=`<p style="font-size:28px;margin-bottom:6px;">🌀</p><p style="font-size:15px;font-weight:800;">All three moves in play — three-way tie!</p>`; }
+      else if (!winners.length)    { sfxTie(); vh=`<p style="font-size:28px;margin-bottom:6px;">🤷</p><p style="font-size:15px;font-weight:800;">No clear winner this round</p>`; }
+      else {
+        winners.length===1 ? sfxWin() : sfxTie();
+        const names = winners.map(w=>`<span style="color:${PLAYER_COLORS[players.indexOf(w)].hex}">${w}</span>`).join(' & ');
+        vh=`<p style="font-size:28px;margin-bottom:6px;">🏆</p><p style="font-size:15px;font-weight:800;">${names} ${winners.length>1?'win':'wins'} round ${round}!</p>`;
+      }
+      document.getElementById('round-verdict').innerHTML = vh;
+      renderScoreboard('scoreboard');
+
+      const isLast = round >= MAX_ROUNDS;
+      document.getElementById('next-round-btn').style.display  = isLast ? 'none' : 'inline-block';
+      document.getElementById('finish-game-btn').style.display = isLast ? 'inline-block' : 'none';
+      show('screen-results');
+    }
+
+    function renderScoreboard(id) {
+      const sorted = [...players].sort((a,b)=>scores[b]-scores[a]);
+      document.getElementById(id).innerHTML = `
+        <p class="section-label">Scoreboard</p>
+        ${sorted.map((p,rank) => {
+          const i=players.indexOf(p), c=PLAYER_COLORS[i], pts=scores[p];
+          return `
+            <div class="score-row">
+              <p class="score-rank">${rank+1}</p>
+              <div class="panel-avatar" style="background:${c.bg};color:${c.hex};border-color:${c.hex}40;width:32px;height:32px;font-size:11px;flex-shrink:0;">${p.slice(0,2).toUpperCase()}</div>
+              <p class="score-name">${p}</p>
+              <div class="score-pips">${Array.from({length:MAX_ROUNDS},(_,j)=>`<div class="score-pip ${j<pts?'filled':''}" style="${j<pts?`background:${c.hex};`:''}"></div>`).join('')}</div>
+              <p class="score-pts" style="color:${c.hex};">${pts}</p>
+            </div>`;
+        }).join('')}`;
+    }
+
+    // === WINNER ===
+    function showWinner() {
+      const sorted=[...players].sort((a,b)=>scores[b]-scores[a]);
+      const top=scores[sorted[0]], champs=sorted.filter(p=>scores[p]===top), tied=champs.length>1;
+      sfxChampion(); launchConfetti();
+      document.getElementById('winner-name').textContent = tied ? champs.join(' & ') : champs[0];
+      document.getElementById('winner-name').style.color = tied ? '#ffd93d' : PLAYER_COLORS[players.indexOf(champs[0])].hex;
+      document.getElementById('winner-title').textContent = tied ? "It's a tie! 🤝" : 'Winner! 🎉';
+      document.getElementById('winner-sub').textContent   = tied
+        ? `${champs.join(' and ')} are tied with ${top} point${top!==1?'s':''} each`
+        : `${champs[0]} wins with ${top} point${top!==1?'s':''} out of ${MAX_ROUNDS} rounds`;
+      renderScoreboard('final-scoreboard');
+      show('screen-winner');
+    }
+
+    // === ROUND FLOW ===
+    function nextRound()  { sfxClick(); round++; choices={}; renderGameScreen(); show('screen-game'); }
+    function finishGame() { sfxClick(); showWinner(); }
+
+    // === INIT ===
+    renderInputs();
+  </script>
 </body>
 </html>
+HTMLEOF
+echo "done"
